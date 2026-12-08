@@ -412,7 +412,7 @@ Roughly in order; each milestone is checked against the reference before it is t
       hidden: astaroth6 (2nd loop) and astaroth_first6 (1st) stop at frame 3611, 2211 frames (0:37.07), the other
       loop's and never's run on; walk_right's game over 4545 frames, the same with a START in the game or one
       without credits before; none from a loaded state (the transitions on stdout: "speedrun: ...")
-- [ ] Achievements (after DonPachi Recomp's; the owner's list): 24, read from the work RAM at each VBLANK
+- [x] Achievements (after DonPachi Recomp's; the owner's list): 24, read from the work RAM at each VBLANK
   - [x] Their detection and file (`ports/sdl2/achievements.c`, makaimura.achievements beside the settings: `id =
         YYYY-MM-DD`): areas 1-6 (stage_phase 2 by <$72; area 6 with the cross), the illusion and the true end
         (Astaroth's death by <$7F), the cross, "HAS NOT EFFECT" (area 6's end without it), one credit for the 1st
@@ -425,8 +425,11 @@ Roughly in order; each milestone is checked against the reference before it is t
         what it earns said on stdout, nothing kept). Checked: `tools/check_achievements.py` (gng_headless
         `--achievements`: 25 scenes, the attract mode, plain play, tests/controls' and make_stages' scenes, each
         earning exactly its list, the readable C and the translation alike); the file written and read back
-- [ ] The notice in the right side panel (the picture's notice without panels) and a jingle; the menu's
-        ACHIEVEMENTS page (each one, its goal, its date); the player's README, CHANGELOG
+  - [x] The notice over the right side panel's top (`hud.c`: 4 seconds each, one after the other; the picture's
+        notice where the window shows no panels) and a jingle (`audio_out.c`: the port's own arpeggio, mixed at the
+        volume, not in the recordings); the menu's ACHIEVEMENTS page (each one grey until earned, its date; its goal
+        in the right panel); a check's run (`--inputs`) neither reads nor writes the file. Checked hidden with
+        `--shot` (the page; stage0_end's and astaroth6's notices) and `--menu-keys`; the player's README, CHANGELOG
 - [x] High scores kept between sessions (`ports/sdl2/hiscore.c`, makaimura.hi): the ranking 1518-1571 and the top
       score <$D0 (symbols.txt) written back at the first VBLANK with the program's own in place (as MAME's hiscore
       plugin), kept a second after the program changes it (a name entered: checked with long_play's game over, its

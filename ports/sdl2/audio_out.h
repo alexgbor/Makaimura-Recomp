@@ -25,6 +25,10 @@ void audio_out_frame(double speed);
 void audio_out_pause(int paused);
 void audio_out_volume(int volume);
 
+/* The achievements' jingle (achievements.h): a short rising arpeggio, the port's own (nothing of the board's),
+   mixed over the board's sound at the volume; not in the recordings */
+void audio_out_jingle(void);
+
 /* (for checks) how the queue went: its lowest and highest, the frames it was found empty */
 void audio_out_report(void);
 

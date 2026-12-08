@@ -15,6 +15,8 @@
 #include "gng/video.h"
 #include "updater.h"
 
+#include "achievements.h"
+
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -22,7 +24,7 @@
 enum { HEADER, BLANK, DIP, ACCURACY, ASPECT, SCALING, SMOOTH, FULLSCREEN, VOLUME, CONTROLS, RESUME, RESET, QUIT,
 	ACTION, HOTKEY, DEFAULTS, BACK, GAME_PAGE, VIDEO_PAGE, PANELS, SAVE_STATE, LOAD_STATE,
 	PRACTICE_PAGE, PRACTICE, PRACTICE_AREA, PRACTICE_LOOP, PRACTICE_WEAPON, PRACTICE_LIVES, REPLAYS_PAGE, REPLAY, KEEP_REPLAY, DROP_REPLAY, UPDATE, UPDATE_YES, UPDATE_NO,
-	CHECK_UPDATES, CRT, RECORDING, SPEEDRUN_PAGE, SPEEDRUN_TIMER, SPEEDRUN_END };
+	CHECK_UPDATES, CRT, RECORDING, SPEEDRUN_PAGE, SPEEDRUN_TIMER, SPEEDRUN_END, ACHIEVEMENTS_PAGE, ACHIEVEMENT };
 
 typedef struct item { int kind; int dip; const char *label; } item;
 
@@ -32,6 +34,9 @@ static practice_setup practice = { 0, 0, 1, 0 };    /* (kept while the window is
 static item replay_items[MENU_REPLAYS + 4];
 static int replay_count, replay_chosen;
 static char replay_labels[MENU_REPLAYS][16], replay_values[MENU_REPLAYS][16];
+static item achievement_items[ACH_COUNT + 4];
+static int achievement_count;
+static char achievement_header[40], achievement_help[160];
 static int confirming = -1;           /* the replay entry whose deletion waits for Enter */
 static item question_items[6];
 static int question_count;
@@ -135,6 +140,21 @@ static void build_speedrun(void)
 	speedrun_count = item_count;
 }
 
+/* the achievements (achievements.h), each one's date as the value; built again as the page opens */
+static void build_achievements(void)
+{
+	items = achievement_items;
+	item_count = 0;
+	snprintf(achievement_header, sizeof(achievement_header), "ACHIEVEMENTS: %d OF %d", achievements_earned_count(),
+		ACH_COUNT);
+	add(HEADER, 0, achievement_header);
+	for (int i = 0; i < ACH_COUNT; i++)
+		add(ACHIEVEMENT, i, achievements[i].name);
+	add(BLANK, 0, "");
+	add(BACK, 0, "BACK");
+	achievement_count = item_count;
+}
+
 practice_setup menu_practice_setup(void)
 {
 	return practice;
@@ -232,6 +252,7 @@ static void build_main(void)
 	add(PRACTICE_PAGE, 0, "PRACTICE");
 	add(REPLAYS_PAGE, 0, "REPLAYS");
 	add(SPEEDRUN_PAGE, 0, "SPEEDRUN");
+	add(ACHIEVEMENTS_PAGE, 0, "ACHIEVEMENTS");
 	add(BLANK, 0, "");
 	add(GAME_PAGE, 0, "GAME OPTIONS");
 	add(VIDEO_PAGE, 0, "PICTURE AND SOUND");
@@ -580,6 +601,13 @@ int menu_event(const SDL_Event *event, settings *s, int *changed)
 			main_selected = selected;
 			show_page(speedrun_items, speedrun_count, 0);
 			break;
+		case ACHIEVEMENTS_PAGE:
+			main_selected = selected;
+			build_achievements();
+			show_page(achievement_items, achievement_count, 0);
+			break;
+		case ACHIEVEMENT:
+			break;
 		case REPLAYS_PAGE:
 			main_selected = selected;
 			show_page(replay_items, replay_count, 0);
@@ -724,7 +752,20 @@ static const char *value_of(const item *it, const settings *s, char *buffer, siz
 	case FULLSCREEN: return s->fullscreen ? "ON" : "OFF";
 	case VOLUME: snprintf(buffer, size, "%d", s->volume); return buffer;
 	case CONTROLS: case GAME_PAGE: case VIDEO_PAGE: case PRACTICE_PAGE: case REPLAYS_PAGE: case SPEEDRUN_PAGE:
+	case ACHIEVEMENTS_PAGE:
 		return ">";
+	case ACHIEVEMENT:
+	{
+		/* (2026.12.08: the game's hyphen is low, an underline) */
+		const char *date = achievements_date(it->dip);
+		if (!date)
+			return "-";
+		snprintf(buffer, size, "%s", date);
+		for (char *c = buffer; *c; c++)
+			if (*c == '-')
+				*c = '.';
+		return buffer;
+	}
 	case SPEEDRUN_TIMER: return s->speedrun_timer ? "ON" : "OFF";
 	case SPEEDRUN_END: return s->speedrun_end == 0 ? "1ST LOOP" : s->speedrun_end == 1 ? "2ND LOOP" : "NEVER";
 	case REPLAY: return confirming >= 0 && it == &items[confirming] ? "DELETE? ENTER" : replay_values[it->dip];
@@ -787,6 +828,15 @@ static const char *help_of(const item *it)
 	case PRACTICE_WEAPON: return "WHAT ARTHUR CARRIES AS THE AREA STARTS. THE ITEMS ON THE WAY CHANGE IT AS IN THE GAME.";
 	case PRACTICE_LIVES: return "ARTHUR'S LIVES, OR AS MANY AS THE GAME OPTIONS GIVE.";
 	case SPEEDRUN_PAGE: return "A TIMER FOR WHOLE GAMES IN THE LEFT PANEL, AND WHERE A RUN ENDS.";
+	case ACHIEVEMENTS_PAGE: return "WHAT YOUR GAMES REACHED, AND WHEN: KEPT IN MAKAIMURA.ACHIEVEMENTS. ONLY A GAME "
+		"PLAYED FROM ITS START COUNTS: NOT ONE A STATE WAS LOADED INTO (A PRACTICE TOO), NOR A REPLAY.";
+	case ACHIEVEMENT:
+	{
+		const char *date = achievements_date(it->dip);
+		snprintf(achievement_help, sizeof(achievement_help), "%s. %s%s", achievements[it->dip].goal,
+			date ? "EARNED ON " : "NOT YET EARNED", date ? date : "");
+		return achievement_help;
+	}
 	case SPEEDRUN_TIMER: return "THE GAME'S TIME IN THE LEFT PANEL, FROM THE START THAT BEGINS IT. COUNTED IN THE "
 		"BOARD'S FRAMES (59.637 A SECOND): THE SLOWDOWN IS IN IT, A PAUSE IS NOT, AND A REPLAY GIVES THE SAME TIME. "
 		"A GAME OVER, A RESET OR A STATE LOADED ENDS THE RUN.";
@@ -887,7 +937,9 @@ void menu_draw(uint32_t *pixels, const settings *s)
 		}
 		if (i == selected)
 			fill_row(pixels, row, bar);
-		put_text(pixels, 1, row, it->label, i == selected ? yellow : white);
+		/* (an achievement not yet earned: its name grey) */
+		const int dim = it->kind == ACHIEVEMENT && !achievements_date(it->dip);
+		put_text(pixels, 1, row, it->label, i == selected ? yellow : dim ? grey : white);
 		const char *value = i == selected && capturing ? "PRESS A KEY" : value_of(it, s, buffer, sizeof(buffer));
 		/* a value too long for its column starts earlier, over the label's spaces (and ends at the screen's) */
 		const int room = COLUMNS - 1 - (int)strlen(it->label) - 1;

@@ -95,6 +95,10 @@ Besides the arcade game, the window has:
 - **Speedrun timer**: in the left panel, a game's time from its START in the board's frames (the slowdown in it, a
   pause not; a replay gives the same time), to Astaroth beaten in the 1st or the 2nd loop, or never (SPEEDRUN on
   the menu).
+- **Achievements**: 24 (each area, both loops, the cross, one credit, no deaths, Arthur's boxers, the frog, the
+  lance alone, a Red Arremer...), read from the game's RAM as it plays (`ports/sdl2/achievements.c`), shown over the
+  right panel with a jingle and listed on the menu (ACHIEVEMENTS) with their dates, kept in `makaimura.achievements`;
+  a game played from a state or a replay earns none. `tools/check_achievements.py` checks each against known scenes.
 - **Replays**: at each game over the game asks whether to keep the game's replay (from its coin, or the state it was
   played from); REPLAYS on the menu plays them again, frame for frame (Delete, then Enter, deletes one).
 - **High scores** kept between sessions (`makaimura.hi`): the game's own ranking written back as the board starts.

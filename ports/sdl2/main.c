@@ -205,6 +205,44 @@ static SDL_Rect picture_place(int width, int height)
 	return place;
 }
 
+/* the achievements earned (achievements.h): each shown 4 seconds over the right panel's top, one after the other
+   (over the picture's bottom, as the other notices, where the window shows no panels) */
+static int toasts[ACH_COUNT];
+static int toast_count, toast_shown = -1;
+static Uint64 toast_until;
+static int panels_visible = -1;      /* the last picture drawn had its panels (-1: none drawn yet, a hidden window's:
+                                        as the settings say) */
+
+static void tell(const char *text);
+
+static void toast_earned(int id)
+{
+	if (sound_on)
+		audio_out_jingle();
+	if (!(panels_visible < 0 ? options.panels : panels_visible))
+	{
+		char text[64];
+		snprintf(text, sizeof(text), "ACHIEVEMENT: %s", achievements[id].name);
+		tell(text);
+		return;
+	}
+	if (toast_count < ACH_COUNT)
+		toasts[toast_count++] = id;
+}
+
+static void toast_update(void)
+{
+	const Uint64 now = SDL_GetPerformanceCounter();
+	if (toast_shown >= 0 && now < toast_until)
+		return;
+	toast_shown = -1;
+	if (!toast_count)
+		return;
+	toast_shown = toasts[0];
+	memmove(toasts, toasts + 1, (size_t)--toast_count * sizeof(toasts[0]));
+	toast_until = now + 4 * SDL_GetPerformanceFrequency();
+}
+
 /* the panels' pixels (panel_pixels): the window's, with the menu's help while it is open; the recording's
    (for_recording), the game's sections only */
 static void fill_panels(int for_recording)
@@ -225,6 +263,9 @@ static void fill_panels(int for_recording)
 	hud.timer_status = run.status;
 	hud.timer_frames = run.frames;
 	hud.timer_end = options.speedrun_end;
+	toast_update();
+	hud.toast_name = toast_shown >= 0 ? achievements[toast_shown].name : NULL;
+	hud.toast_goal = toast_shown >= 0 ? achievements[toast_shown].goal : NULL;
 	hud.recording = recorder_on() && !for_recording;    /* (the video does not say it is one) */
 	/* the window's keys: each one's first key, its name in capitals (as the menu's) cut to fit */
 	static const int hotkeys[HUD_HOTKEYS] = { HOTKEY_MENU, HOTKEY_PAUSE, HOTKEY_SAVE_STATE, HOTKEY_LOAD_STATE,
@@ -246,8 +287,10 @@ static void fill_panels(int for_recording)
 static void draw_panels(SDL_Rect place, int width, int height)
 {
 	const int side = place.x;
+	panels_visible = 0;
 	if (!options.panels || side < HUD_W / 2 || width - (place.x + place.w) < HUD_W / 2)
 		return;
+	panels_visible = 1;
 	fill_panels(0);
 	/* a panel as large as its side lets it, a margin around it, centred in its side: the same room above and
 	   below, left and right */
@@ -1480,11 +1523,9 @@ static void on_vblank(uint64_t frame)
 	achievements_vblank(gng.ram, frame);
 	for (int earned; (earned = achievements_next_earned()) >= 0;)
 	{
-		char text[64];
-		snprintf(text, sizeof(text), "ACHIEVEMENT: %s", achievements[earned].name);
 		printf("achievement: %s at frame %llu\n", achievements[earned].id, (unsigned long long)frame);
 		fflush(stdout);
-		tell(text);
+		toast_earned(earned);
 	}
 	if (irq_seen && !gng.ram[0x28] && !replay_playing && !segment_asking &&
 		(((pressed & 0xC0) && (!segment_base[0] || !segment_played)) || ((pressed & 0x03) && !segment_base[0])))

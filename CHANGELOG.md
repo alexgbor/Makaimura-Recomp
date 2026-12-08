@@ -3,6 +3,17 @@
 What changes from one version to the next, for players. The version is set in `CMakeLists.txt` (the menu shows it);
 `tools/make_release.ps1` takes it from there and wants its section here.
 
+## Unreleased
+
+- **Achievements**: 24 of them, earned as the game is played: each area cleared, the illusion and the true end,
+  the cross (and the shame of reaching area 6's end without it), one credit for the 1st loop and for both, an area
+  and the whole 1st loop without dying, an area cleared in Arthur's boxers, the magician's frog, areas 1-5 with the
+  lance alone, all 5 weapons in one game, a Red Arremer beaten, the 1st loop at the hardest difficulty, an extra
+  life, 100,000, 500,000 and 1,000,000 points. Each one shows for 4 seconds over the right side panel with a short
+  jingle (over the picture's bottom without panels); the menu's ACHIEVEMENTS page lists them with each one's goal
+  and date, kept in makaimura.achievements. Only a game played from its start counts: not one a state was loaded
+  into (a practice either), nor a replay. The game itself runs exactly as before.
+
 ## v0.4.1 (2026-11-27)
 
 - **A speedrun timer** in the left side panel: a game's time from the START that begins it, counted in the

@@ -45,6 +45,8 @@ typedef struct hud_info
 	int timer_status;         /* SPEEDRUN_IDLE, _RUNNING, _FINISHED, _OVER */
 	uint64_t timer_frames;    /* its time, in the board's frames */
 	int timer_end;            /* where its runs end: SPEEDRUN_END_* */
+	const char *toast_name;   /* an achievement just earned (achievements.h): shown over the right panel's top */
+	const char *toast_goal;
 } hud_info;
 
 /* The panels into two HUD_W x HUD_H buffers (0x00RRGGBB) */

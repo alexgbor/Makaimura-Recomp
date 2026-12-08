@@ -91,7 +91,7 @@ void achievements_open(const char *path)
 {
 	snprintf(file_path, sizeof(file_path), "%s", path);
 	memset(dates, 0, sizeof(dates));
-	FILE *file = fopen(path, "r");
+	FILE *file = check_mode ? NULL : fopen(path, "r");    /* (a check's run starts with none: the same each time) */
 	if (!file)
 		return;
 	char line[256];

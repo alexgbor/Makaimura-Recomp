@@ -246,13 +246,12 @@ static void left_panel(uint32_t *p, const hud_info *info)
 }
 
 /* the menu's help in a section as high as the panel, its lines broken at spaces to the section's width */
-static void help(uint32_t *p, const hud_info *info)
+/* text cut at its spaces into lines of the panel's width, from y down (not past 'bottom'); drawn if 'p' is not
+   NULL; the y under the last line */
+static int wrapped(uint32_t *p, int y, int bottom, const char *s, uint32_t colour)
 {
-	section(p, 0, HUD_H, info->help_title ? info->help_title : "MENU", yellow);
-	const char *s = info->help_text ? info->help_text : "";
-	int y = TITLE_ROOM;
 	const int width = (HUD_W - 2 * PAD) / 8;
-	while (*s && y < HUD_H - PAD - 8)
+	while (*s && y < bottom)
 	{
 		int n = (int)strlen(s), cut = n;
 		if (n > width)
@@ -265,12 +264,30 @@ static void help(uint32_t *p, const hud_info *info)
 		}
 		char line[32];
 		snprintf(line, sizeof(line), "%.*s", cut, s);
-		text(p, y, line, white);
+		if (p)
+			text(p, y, line, colour);
 		y += LINE - 2;
 		s += cut;
 		while (*s == ' ')
 			s++;
 	}
+	return y;
+}
+
+static void help(uint32_t *p, const hud_info *info)
+{
+	section(p, 0, HUD_H, info->help_title ? info->help_title : "MENU", yellow);
+	wrapped(p, TITLE_ROOM, HUD_H - PAD - 8, info->help_text ? info->help_text : "", white);
+}
+
+/* an achievement just earned, over the panel's top (at least as high as the section it covers): its name, its goal */
+static void toast(uint32_t *p, const hud_info *info, int covered)
+{
+	const int name_end = wrapped(NULL, TITLE_ROOM, HUD_H, info->toast_name, green);
+	const int goal_end = wrapped(NULL, name_end + 4, HUD_H, info->toast_goal ? info->toast_goal : "", grey);
+	section(p, 0, goal_end + PAD - 2 > covered ? goal_end + PAD - 2 : covered, "ACHIEVEMENT", yellow);
+	wrapped(p, TITLE_ROOM, HUD_H, info->toast_name, green);
+	wrapped(p, name_end + 4, HUD_H, info->toast_goal ? info->toast_goal : "", grey);
 }
 
 static void right_panel(uint32_t *p, const hud_info *info)
@@ -358,6 +375,8 @@ static void right_panel(uint32_t *p, const hud_info *info)
 		text(p, y, names[i], grey);
 		right_text(p, y, info->hot_keys[i][0] ? info->hot_keys[i] : "-", white);
 	}
+	if (info->toast_name)
+		toast(p, info, at[BOARD].height);
 }
 
 void hud_draw(uint32_t *left, uint32_t *right, const hud_info *info)

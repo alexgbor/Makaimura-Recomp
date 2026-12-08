@@ -60,6 +60,7 @@ Esc pauses the game and opens the menu:
   REPLAYS                  the games you kept, played again frame for frame (Delete, then Enter: delete one)
   SPEEDRUN                 the timer in the left panel (on or off) and where a run ends: Astaroth beaten in the
                            1st loop, in the 2nd (the ending), or never
+  ACHIEVEMENTS             the 24 achievements: what each asks for and the day you earned it
   GAME OPTIONS             the board's DIP switches: lives, difficulty, bonus life, coinage, free play...
   PICTURE AND SOUND        4:3 or square pixels, scaling, sharp or smooth, a CRT look (SCANLINES, ARCADE, PVM),
                            full screen, the side panels, what F12 records, volume
@@ -76,6 +77,11 @@ on the arcade, a pause is not, and a replay gives the same time. A reset or a lo
 
 At each game over the game asks whether to keep its replay (KEEP REPLAY, LET IT GO).
 
+Achievements are earned as you play: each area cleared, both loops, the cross, one credit, no deaths, Arthur in
+his boxers, the magician's frog, the lance alone, a Red Arremer, the scores... Each shows for a few seconds over
+the right panel with a short jingle. Only a game played from its start counts: not one a state was loaded into
+(a practice either), nor a replay. The game's DIP switches are yours to set: they count.
+
 
 UPDATES
 -------
@@ -91,6 +97,7 @@ FILES THE GAME KEEPS (beside the program)
 
   makaimura.ini   the settings, each with what it does (deleting it brings the defaults back)
   makaimura.hi    the high scores (the game's own ranking, kept between sessions)
+  makaimura.achievements  the achievements earned, each with its date
   rom/            the ROM set, as you gave it
   states/         the save states and the practice's area starts
   replays/        the replays you kept

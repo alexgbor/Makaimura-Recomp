@@ -17,6 +17,7 @@
 
 #include <SDL.h>
 
+#include <math.h>
 #include <stdio.h>
 
 static SDL_AudioDeviceID device;
@@ -30,6 +31,43 @@ static int16_t output[8192];
 static long frames, dry_frames, low_frames;
 static double queued_sum;
 static int queued_low = -1, queued_high;
+/* the jingle: its place in samples (-1: not playing) */
+static long jingle_at = -1;
+static double jingle_phase;
+
+void audio_out_jingle(void)
+{
+	if (device)
+	{
+		jingle_at = 0;
+		jingle_phase = 0;
+	}
+}
+
+/* G5, C6, E6, then G6 held: a square wave (its edges softened), each note's level falling */
+static void mix_jingle(int16_t *samples, int count)
+{
+	static const double notes[] = { 783.99, 1046.50, 1318.51, 1567.98 };
+	const long note_length = rate * 70 / 1000, last_length = rate * 400 / 1000;
+	const long total = 3 * note_length + last_length;
+	for (int i = 0; i < count && jingle_at >= 0; i++, jingle_at++)
+	{
+		if (jingle_at >= total)
+		{
+			jingle_at = -1;
+			break;
+		}
+		const int note = jingle_at < 3 * note_length ? (int)(jingle_at / note_length) : 3;
+		const long in_note = note < 3 ? jingle_at - note * note_length : jingle_at - 3 * note_length;
+		const double length = note < 3 ? (double)note_length : (double)last_length;
+		const double level = 0.16 * exp(-3.0 * in_note / length) * (in_note < 48 ? in_note / 48.0 : 1);
+		jingle_phase += notes[note] / rate;
+		jingle_phase -= floor(jingle_phase);
+		const double wave = tanh(4 * sin(2 * 3.14159265358979 * jingle_phase)) * 0.8;
+		const double mixed = samples[i] + 32767.0 * level * wave * gain;
+		samples[i] = (int16_t)(mixed > 32767 ? 32767 : mixed < -32768 ? -32768 : mixed);
+	}
+}
 
 int audio_out_open(int volume, int latency_ms)
 {
@@ -116,6 +154,8 @@ void audio_out_frame(double speed)
 	error_average += (error - error_average) * 0.05;
 	const double step = GNG_SOUND_RATE * speed / rate * (1 + 0.005 * error_average);
 	const int count = resampler_pull(&converter, step, gain, output, (int)(sizeof(output) / sizeof(output[0])));
+	if (jingle_at >= 0)
+		mix_jingle(output, count);
 	if (count)
 		SDL_QueueAudio(device, output, (Uint32)(count * sizeof(int16_t)));
 }
