@@ -3,7 +3,7 @@
 What changes from one version to the next, for players. The version is set in `CMakeLists.txt` (the menu shows it);
 `tools/make_release.ps1` takes it from there and wants its section here.
 
-## Unreleased
+## v0.5.0 (2026-12-08)
 
 - **Achievements**: 24 of them, earned as the game is played: each area cleared, the illusion and the true end,
   the cross (and the shame of reaching area 6's end without it), one credit for the 1st loop and for both, an area
