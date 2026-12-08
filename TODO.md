@@ -412,6 +412,21 @@ Roughly in order; each milestone is checked against the reference before it is t
       hidden: astaroth6 (2nd loop) and astaroth_first6 (1st) stop at frame 3611, 2211 frames (0:37.07), the other
       loop's and never's run on; walk_right's game over 4545 frames, the same with a START in the game or one
       without credits before; none from a loaded state (the transitions on stdout: "speedrun: ...")
+- [ ] Achievements (after DonPachi Recomp's; the owner's list): 24, read from the work RAM at each VBLANK
+  - [x] Their detection and file (`ports/sdl2/achievements.c`, makaimura.achievements beside the settings: `id =
+        YYYY-MM-DD`): areas 1-6 (stage_phase 2 by <$72; area 6 with the cross), the illusion and the true end
+        (Astaroth's death by <$7F), the cross, "HAS NOT EFFECT" (area 6's end without it), one credit for the 1st
+        loop and for both (no "CONTINUE PLAY ?", game_step 4), an area and the 1st loop without dying (<$60 down),
+        an area without armour (<$AC), the frog (0503 = 4 in a stage played: the ending's Arthur has it too), areas
+        1-5 with the lance only (only the cross ends area 6 and hurts Astaroth), the 5 weapons, a Red Arremer's
+        death (type 5, state 2), the 1st loop at very difficult (<$41), an extra life (<$60 up in play), 100,000,
+        500,000, 1,000,000 points; each player's own in a two players' game. Nothing earned by the attract mode's
+        demo, a game a state was loaded into (a slot's, a practice's), a replay or an input script (`--inputs`:
+        what it earns said on stdout, nothing kept). Checked: `tools/check_achievements.py` (gng_headless
+        `--achievements`: 25 scenes, the attract mode, plain play, tests/controls' and make_stages' scenes, each
+        earning exactly its list, the readable C and the translation alike); the file written and read back
+- [ ] The notice in the right side panel (the picture's notice without panels) and a jingle; the menu's
+        ACHIEVEMENTS page (each one, its goal, its date); the player's README, CHANGELOG
 - [x] High scores kept between sessions (`ports/sdl2/hiscore.c`, makaimura.hi): the ranking 1518-1571 and the top
       score <$D0 (symbols.txt) written back at the first VBLANK with the program's own in place (as MAME's hiscore
       plugin), kept a second after the program changes it (a name entered: checked with long_play's game over, its

@@ -110,7 +110,7 @@ if(MAKAIMURA_PROGRAM AND MAKAIMURA_SOUND_PROGRAM)
 		# (the generated C: big switches, labels nothing jumps to)
 		target_compile_options(gng_program PRIVATE /wd4102 /bigobj)
 	endif()
-	add_executable(gng_headless ports/headless/main.c)
+	add_executable(gng_headless ports/headless/main.c ports/sdl2/achievements.c)
 	target_link_libraries(gng_headless PRIVATE gng_program)
 
 	# The readable C (milestone M6): src/, written by tools/m6809/decompile.py from the user's ROM (never
@@ -128,7 +128,7 @@ if(MAKAIMURA_PROGRAM AND MAKAIMURA_SOUND_PROGRAM)
 		if(MSVC)
 			target_compile_options(gng_decompiled PRIVATE /wd4102 /bigobj)
 		endif()
-		add_executable(gng_headless_c ports/headless/main.c)
+		add_executable(gng_headless_c ports/headless/main.c ports/sdl2/achievements.c)
 		target_link_libraries(gng_headless_c PRIVATE gng_decompiled)
 
 		# Each function of the readable C against MAME's core, alone (tools/m6809/check_functions.py, which
@@ -167,7 +167,7 @@ if(MAKAIMURA_PROGRAM AND MAKAIMURA_SOUND_PROGRAM)
 		endif()
 		foreach(window IN LISTS MAKAIMURA_WINDOWS)
 			add_executable(${window} ports/sdl2/main.c ports/sdl2/settings.c ports/sdl2/audio_out.c
-				ports/sdl2/resampler.c ports/sdl2/menu.c ports/sdl2/recorder.c ports/sdl2/hud.c ports/sdl2/speedrun.c ports/sdl2/hiscore.c
+				ports/sdl2/resampler.c ports/sdl2/menu.c ports/sdl2/recorder.c ports/sdl2/hud.c ports/sdl2/speedrun.c ports/sdl2/achievements.c ports/sdl2/hiscore.c
 				ports/sdl2/replays.c ports/sdl2/rom_drop.c ports/sdl2/updater.c ports/sdl2/crt.c ports/sdl2/view.c
 				ports/sdl2/encoder.c)
 			if(window STREQUAL "makaimura" AND TARGET gng_decompiled)

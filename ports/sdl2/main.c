@@ -59,6 +59,7 @@
 #include "recorder.h"
 #include "replays.h"
 #include "speedrun.h"
+#include "achievements.h"
 #include "rom_drop.h"
 #include "updater.h"
 #include "settings.h"
@@ -781,6 +782,7 @@ static int load_state(const char *path, int slot, const char *done)
 	hiscore_after_load = 1;
 	irq_seen = 1;
 	speedrun_clear();    /* (a run is played through: a state loaded ends it) */
+	achievements_taint();    /* (nor does a game played from a state earn anything) */
 	begin_segment(path, frame, -1);
 	static uint8_t *loaded;
 	free(loaded);
@@ -1472,6 +1474,18 @@ static void on_vblank(uint64_t frame)
 		}
 		last_status = run.status;
 	}
+	/* the achievements: a replay's game earns nothing (an input script's, a check's, says what it would) */
+	if (replay_playing || practice_making >= 0)
+		achievements_taint();    /* (the practice's start reached with the RAM written: no game of the player's) */
+	achievements_vblank(gng.ram, frame);
+	for (int earned; (earned = achievements_next_earned()) >= 0;)
+	{
+		char text[64];
+		snprintf(text, sizeof(text), "ACHIEVEMENT: %s", achievements[earned].name);
+		printf("achievement: %s at frame %llu\n", achievements[earned].id, (unsigned long long)frame);
+		fflush(stdout);
+		tell(text);
+	}
 	if (irq_seen && !gng.ram[0x28] && !replay_playing && !segment_asking &&
 		(((pressed & 0xC0) && (!segment_base[0] || !segment_played)) || ((pressed & 0x03) && !segment_base[0])))
 		request_boundary(&boundary_segment);
@@ -1624,6 +1638,7 @@ int main(int argc, char *argv[])
 			snprintf(settings_path, sizeof(settings_path), "%s", argv[++i]);
 		else if (!strcmp(argv[i], "--inputs") && i + 1 < argc)
 		{
+			achievements_check_mode();    /* (a check: what the script earns said, nothing kept) */
 			if (!read_script(argv[++i]))
 			{
 				fprintf(stderr, "makaimura: no input script %s\n", argv[i]);
@@ -1753,6 +1768,9 @@ int main(int argc, char *argv[])
 		char path[1300];
 		snprintf(path, sizeof(path), "%.*smakaimura.hi", (int)(file_name(settings_path) - settings_path), settings_path);
 		hiscore_open(path);
+		snprintf(path, sizeof(path), "%.*smakaimura.achievements", (int)(file_name(settings_path) - settings_path),
+			settings_path);
+		achievements_open(path);
 	}
 
 	const int height = GNG_SCREEN_HEIGHT * options.scale;
@@ -1795,6 +1813,7 @@ int main(int argc, char *argv[])
 			stop_replay();
 		power_on();
 		speedrun_clear();
+		achievements_reset();
 		drop_segment();
 		last_system = 0xFF;
 		if (replay_playing && replay_state[0])

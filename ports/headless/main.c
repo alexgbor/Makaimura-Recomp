@@ -50,6 +50,7 @@
 #include "gng/video.h"
 #include "m6809/cpu.h"
 #include "gng/sound.h"
+#include "../sdl2/achievements.h"    /* (the window's, which reads the RAM only: --achievements) */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -305,6 +306,16 @@ static void write_check_picture(void)
 	}
 }
 
+/* --achievements: what the window's achievements (ports/sdl2/achievements.c) see the game earn, at each VBLANK */
+static int achievements_on;
+
+static void achievements_frame(uint64_t frame)
+{
+	achievements_vblank(gng.ram, frame);
+	for (int earned; (earned = achievements_next_earned()) >= 0;)
+		printf("achievement: %s at frame %llu\n", achievements[earned].id, (unsigned long long)frame);
+}
+
 /* --ram-watch */
 static uint16_t watched[32];
 static int watched_count;
@@ -357,6 +368,8 @@ static void on_vblank(uint64_t frame)
 		m6809_at_boundary(save_state);
 	if (watch_out)
 		watch_ram(frame);
+	if (achievements_on)
+		achievements_frame(frame);
 	if (sound)
 	{
 		/* the sound board up to the VBLANK */
@@ -492,6 +505,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--save-state")) { save_frame = atol(NEXT()); save_path = NEXT(); }
 		else if (!strcmp(a, "--load-state")) load_path = NEXT();
 		else if (!strcmp(a, "--sample-phase")) sample_phase = atoi(NEXT());
+		else if (!strcmp(a, "--achievements")) { achievements_on = 1; achievements_check_mode(); }
 		else if (!strcmp(a, "--ram-watch"))
 		{
 			char list[256];
